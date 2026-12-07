@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111">
+<title>매장 로그인</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#111;color:#fff;min-height:100vh;padding:14px 14px 40px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;position:sticky;top:0;background:#111;padding-top:4px;z-index:5}
+  .tab{border:none;border-radius:16px;padding:20px 0;font-size:22px;font-weight:800;color:#fff;background:#2a2a2a}
+  .tab.on.baemin{background:#2AC1BC}
+  .tab.on.coupang{background:#E2231A}
+  .list{display:flex;flex-direction:column;gap:12px}
+  .card{background:#1e1e1e;border-radius:20px;padding:14px}
+  .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .name{font-size:30px;font-weight:900}
+  .idtxt{font-size:16px;color:#888;text-align:right;line-height:1.5}
+  .idtxt b{color:#fff;font-size:18px;font-weight:700;letter-spacing:.3px}
+  .btns{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}
+  .b{border:none;border-radius:14px;padding:22px 0;font-size:19px;font-weight:800;color:#fff;background:#333}
+  .b:active{transform:scale(.96);opacity:.85}
+  .go{color:#fff}
+  .baemin .go{background:#2AC1BC}
+  .coupang .go{background:#E2231A}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#fff;color:#111;font-size:20px;font-weight:800;padding:16px 26px;border-radius:30px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1}
+  .tip{margin-top:18px;font-size:13px;color:#777;line-height:1.6;text-align:center}
+</style>
+</head>
+<body>
+
+<div class="tabs">
+  <button class="tab baemin on" data-p="baemin">배민</button>
+  <button class="tab coupang" data-p="coupang">쿠팡이츠</button>
+</div>
+
+<div id="list" class="list"></div>
+
+<p class="tip">준비중 해제 · 주문취소 · 품절 · 가격변경 급할 때<br>열기 → 비번 자동 복사됨<br>로그인 화면 비번 칸 길게 눌러 붙여넣기<br>정차 중에 사용하세요</p>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const URLS = {
+  baemin: "https://self.baemin.com",
+  coupang: "https://store.coupangeats.com/merchant/login"
+};
+const DATA = {
+  baemin: [
+    {s:"구로",   id:"sfmint2",    pw:"sfmint5324"},
+    {s:"가산",   id:"sfmint7",    pw:"sfmint5324"},
+    {s:"수산",   id:"sfmint",     pw:"sfmint5324"},
+    {s:"여의도", id:"chwy3430",   pw:"@sfmint5324"},
+    {s:"종로",   id:"chwy3430aaa",pw:"@sfmint5324"}
+  ],
+  coupang: [
+    {s:"구로",   id:"01077363937",    pw:"@sfmint5324"},
+    {s:"가산",   id:"01077363937a",   pw:"@sfmint5324"},
+    {s:"수산",   id:"01027323703a",   pw:"@sfmint5324"},
+    {s:"여의도", id:"01027323703aa",  pw:"@sfmint5324"},
+    {s:"종로",   id:"01027323703aaa", pw:"@sfmint5324"}
+  ]
+};
+
+let cur = "baemin";
+try { cur = localStorage.getItem("platform") || "baemin"; } catch(e){}
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 1400);
+}
+
+async function rawCopy(text){
+  try { await navigator.clipboard.writeText(text); }
+  catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+  }
+}
+async function copy(text, label){
+  await rawCopy(text);
+  if (navigator.vibrate) navigator.vibrate(40);
+  toast(label + " 복사됨");
+}
+
+function render(){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on", t.dataset.p===cur));
+  const list = document.getElementById("list");
+  list.className = "list " + cur;
+  list.innerHTML = "";
+  DATA[cur].forEach(d=>{
+    const c = document.createElement("div");
+    c.className = "card";
+    c.innerHTML = `
+      <div class="head"><div class="name">${d.s}</div><div class="idtxt">ID <b>${d.id}</b><br>PW <b>${d.pw}</b></div></div>
+      <div class="btns">
+        <button class="b" data-a="id">아이디</button>
+        <button class="b" data-a="pw">비번</button>
+        <button class="b go" data-a="go">열기 ▶</button>
+      </div>`;
+    c.querySelector('[data-a="id"]').onclick = ()=>copy(d.id, d.s+" 아이디");
+    c.querySelector('[data-a="pw"]').onclick = ()=>copy(d.pw, d.s+" 비번");
+    c.querySelector('[data-a="go"]').onclick = async ()=>{
+      await rawCopy(d.pw);
+      if (navigator.vibrate) navigator.vibrate(40);
+      toast(d.s+" 비번 복사됨");
+      window.open(URLS[cur], "_blank");
+    };
+    list.appendChild(c);
+  });
+}
+
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  cur = t.dataset.p;
+  try { localStorage.setItem("platform", cur); } catch(e){}
+  render();
+});
+render();
+</script>
+</body>
+</html>
